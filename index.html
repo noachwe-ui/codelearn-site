@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>למדו לתכנת</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="appbar-row">
+    <h1 class="brand">למדו לתכנת</h1>
+    <button id="homebtn" class="icon-btn" type="button" aria-label="רשימת היחידות והתקדמות" hidden>☰</button>
+    <button id="theme" class="icon-btn" type="button" aria-label="החלפה בין מצב בהיר למצב כהה">🌙</button>
+  </div>
+  <select id="menu" aria-label="תוכן עניינים: בחרו שיעור" hidden></select>
+  <div class="progress" id="progress" role="progressbar" aria-label="התקדמות בקורס" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+    <div id="bar"></div>
+  </div>
+</header>
+<main class="screen">
+  <section id="home" class="home" aria-label="רשימת היחידות"></section>
+  <div class="unitbar" id="unitbar">
+    <button id="back" class="linkbtn" type="button">חזרה לרשימה</button>
+    <h2 id="unitname"></h2>
+    <button id="notebtn" class="notebtn" type="button" aria-label="הערות ליחידה" aria-expanded="false">הערות</button>
+  </div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="חלקי היחידה"></div>
+  <section class="card notecard" id="notecard" hidden>
+    <p id="notename" class="caption"></p>
+    <textarea id="notetext" dir="auto" rows="6" aria-label="ההערות שלי ליחידה" placeholder="כתבו כאן מה לא היה ברור, מה לא עבד, או מה חסר"></textarea>
+    <div class="noterow"><span id="notestatus" class="caption"></span><button id="noteclear" class="resetbtn" type="button">נקה הערה</button></div>
+  </section>
+  <section class="card" id="mainCard">
+    <div id="dots" class="dots" aria-label="שלבים ביחידה"></div>
+    <p id="step" class="caption" hidden></p>
+    <h2 id="title" hidden></h2>
+    <h2 id="ptitle"></h2>
+    <div id="explain" class="prose"></div>
+    <pre id="example" dir="ltr" tabindex="0" aria-label="דוגמת קוד"></pre>
+    <p id="desc" class="task"></p>
+    <textarea id="code" dir="ltr" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="כתבו כאן את הקוד שלכם"></textarea>
+    <div id="options" role="group" aria-label="תשובות אפשריות"></div>
+    <div class="actions">
+      <button id="demo" class="btn btn-secondary" type="button">הרץ דוגמה</button>
+      <button id="run" class="btn btn-accent" type="button">הרץ</button>
+      <button id="hintbtn" class="btn btn-ghost" type="button">רמז</button>
+    </div>
+    <p id="previewlabel" class="caption" hidden>כך נראה הדף:</p>
+    <iframe id="preview" class="preview" sandbox="" title="תצוגה מקדימה של הדף" hidden></iframe>
+  </section>
+  <section class="card" id="feedback" hidden>
+    <p id="nudge" class="nudge" hidden></p>
+    <pre id="hint" dir="ltr" hidden aria-label="רמז"></pre>
+    <pre id="output" dir="ltr" hidden aria-label="מה שהקוד הדפיס"></pre>
+    <p id="result" aria-live="polite"></p>
+  </section>
+  <div class="resetrow"><button id="resetunit" class="resetbtn" type="button">איפוס ההתקדמות ביחידה</button></div>
+  <p id="credit" class="credit"></p>
+</main>
+<nav class="bottombar" aria-label="ניווט בין השלבים">
+  <button id="prev" class="btn btn-outline" type="button">הקודם</button>
+  <span id="counter" class="counter" aria-live="polite"></span>
+  <button id="next" class="btn btn-primary" type="button">הבא</button>
+</nav>
+<script src="engine.js"></script>
+<script src="lessons.js"></script>
+<script src="lessons2.js"></script>
+<script src="lessons3.js"></script>
+<script src="lessons4.js"></script>
+<script src="lessons5.js"></script>
+<script src="lessons6.js"></script>
+<script src="lessons7.js"></script>
+<script src="exam.js"></script>
+<script src="lessons8.js"></script>
+<script src="lessons9.js"></script>
+<script src="fixes.js"></script>
+<script src="units.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
