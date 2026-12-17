@@ -220,8 +220,7 @@ const HTML_ERROR_TEXT = {
   stray: function (t) { return "יש תגית סוגרת `</" + t + ">` בלי תגית פותחת. בדקו שלא כתבתם אותה פעמיים או במקום הלא נכון."; },
 };
 // One rule: { sel, text | contains, count | min, attr: [name, value?], inline: [prop, value] } or { css: [selector, property, value or [values]] }. what = the line shown, say = the hint when it fails.
-function htmlRuleOk(rule, tree, rules, code) {
-  if (rule.re) return new RegExp(rule.re, "i").test(String(code || ""));
+function htmlRuleOk(rule, tree, rules) {
   if (rule.css) {
     const want = Array.isArray(rule.css[2]) ? rule.css[2] : [rule.css[2]];
     const wantSel = rule.css[0].replace(/\s*>\s*/g, " > ").replace(/\s+/g, " ");
@@ -246,7 +245,7 @@ function checkHtmlTask(task, code) {
   const rules = [];
   tree.styles.forEach(function (css) { parseCss(css).forEach(function (r) { rules.push(r); }); });
   if (tree.errors.length) return { ok: false, output: "", message: HTML_ERROR_TEXT[tree.errors[0].type](tree.errors[0].tag) };
-  const results = (task.rules || []).map(function (r) { return { rule: r, ok: htmlRuleOk(r, tree, rules, code) }; });
+  const results = (task.rules || []).map(function (r) { return { rule: r, ok: htmlRuleOk(r, tree, rules) }; });
   const lines = results.map(function (x) { return (x.ok ? "\u2713 " : "\u2717 ") + x.rule.what; });
   const bad = results.filter(function (x) { return !x.ok; });
   if (!bad.length) return { ok: true, output: lines.join("\n"), message: "נכון! כל הבדיקות עברו" };
@@ -258,28 +257,9 @@ function previewDoc(code) {
   return '<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font-family:sans-serif;margin:12px;color:#111;background:#fff;line-height:1.5}</style></head><body>' + code + "</body></html>";
 }
 
-// ----- prompt coach: checks a request written to an AI tool against a list of things a good request has. It points at what is missing and never writes the answer. -----
-function checkCoachTask(task, text) {
-  const t = String(text).replace(/\s+/g, " ").trim();
-  const words = t ? t.split(" ").length : 0;
-  const c = task.coach;
-  const lines = [];
-  let missing = 0;
-  c.criteria.forEach(function (cr) {
-    const ok = cr.any.some(function (re) { return new RegExp(re, "i").test(t); });
-    lines.push((ok ? "\u2713 " : "\u2717 ") + cr.name + (ok ? "" : ": " + cr.ask));
-    if (!ok) missing++;
-  });
-  const need = c.minWords || 8;
-  if (words < need) return { ok: false, output: lines.join("\n"), message: "הבקשה קצרה מדי. כתבו משפט שלם או שניים, ואז בדקו שוב." };
-  if (missing) return { ok: false, output: lines.join("\n"), message: "בבקשה חסרים " + missing + " דברים, והם מסומנים ב-\u2717 למעלה. חשבו על השאלה שליד כל אחד, שפרו ובדקו שוב." };
-  return { ok: true, output: lines.join("\n"), message: "הבקשה ברורה ומלאה. כך מקבלים תשובה טובה יותר מכלי `AI`." };
-}
-
 // Check one task. Returns { ok, output, message }. The message is Hebrew and may contain `code`.
 function checkTask(task, code) {
   if (task.html) return checkHtmlTask(task, code);
-  if (task.coach) return checkCoachTask(task, code);
   if (task.tests) {
     const r = runTests(code, task.fn, task.tests, { unchanged: !!task.unchanged, fns: task.fns });
     const all = r.lines.join("\n");
@@ -329,13 +309,13 @@ function buildSteps(course) {
     }
     if (c.pages) {
       c.pages.forEach(function (pg) {
-        steps.push({ kind: "explain", ci: ci, html: !!c.html, lang: c.lang, setup: c.setup, title: pg.title ? c.title + " - " + pg.title : c.title, paras: pg.text || [], example: pg.example, trace: pg.trace, list: pg.list, tip: pg.tip, warn: pg.warn });
+        steps.push({ kind: "explain", ci: ci, html: !!c.html, title: pg.title ? c.title + " - " + pg.title : c.title, paras: pg.text || [], example: pg.example, trace: pg.trace, list: pg.list, tip: pg.tip, warn: pg.warn });
       });
     } else {
-      steps.push({ kind: "explain", ci: ci, lang: c.lang, setup: c.setup, title: c.title, paras: c.explain || [], example: c.example });
+      steps.push({ kind: "explain", ci: ci, title: c.title, paras: c.explain || [], example: c.example });
     }
     (c.tasks || []).forEach(function (t, i) {
-      steps.push({ kind: "task", ci: ci, html: !!c.html, lang: c.lang, setup: c.setup, title: c.title + " - משימה " + (i + 1) + " מתוך " + c.tasks.length, task: t });
+      steps.push({ kind: "task", ci: ci, html: !!c.html, title: c.title + " - משימה " + (i + 1) + " מתוך " + c.tasks.length, task: t });
     });
     (c.quiz || []).forEach(function (q, i) {
       steps.push({ kind: "quiz", ci: ci, title: c.title + " - שאלה " + (i + 1) + " מתוך " + c.quiz.length, quiz: q });
@@ -345,5 +325,5 @@ function buildSteps(course) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { parseRich: parseRich, plain: plain, runCode: runCode, execute: execute, friendlyError: friendlyError, runTests: runTests, checkTask: checkTask, checkHtmlTask: checkHtmlTask, checkCoachTask: checkCoachTask, parseHtml: parseHtml, previewDoc: previewDoc, buildSteps: buildSteps, applyReplacements: applyReplacements };
+  module.exports = { parseRich: parseRich, plain: plain, runCode: runCode, execute: execute, friendlyError: friendlyError, runTests: runTests, checkTask: checkTask, checkHtmlTask: checkHtmlTask, parseHtml: parseHtml, previewDoc: previewDoc, buildSteps: buildSteps, applyReplacements: applyReplacements };
 }

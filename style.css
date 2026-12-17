@@ -166,7 +166,7 @@ textarea {
   border-radius: 12px;
   resize: vertical;
 }
-textarea[hidden], pre[hidden], #options[hidden], .btn[hidden], #quizactions[hidden] { display: none; }
+textarea[hidden], pre[hidden], #options[hidden], .btn[hidden] { display: none; }
 
 /* ===== Buttons (48px+ touch targets, ripple on press) ===== */
 .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
@@ -324,36 +324,3 @@ html:not(.home-open) .appbar { display: none; }
 .noteitem { margin: 0.75rem 0; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
 .noteitem-title { display: block; padding: 0; margin: 0 0 0.4rem; font: inherit; font-size: 1.05rem; font-weight: 700; color: var(--primary); background: none; border: 0; cursor: pointer; text-align: start; }
 .noteitem-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-
-.preview[hidden], #previewlabel[hidden] { display: none; }
-
-.opt.picked { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary) inset; }
-
-/* ===== Line breaks: short code never splits; one-line code boxes never wrap ===== */
-code.nw { white-space: nowrap; }
-.nowrap { white-space: pre !important; overflow-wrap: normal !important; overflow-x: auto; font-size: 0.85rem; }
-
-/* ===== Long English sentences get a line of their own; editable examples ===== */
-code.blk { display: block; width: fit-content; max-width: 100%; margin: 0.4rem 0; white-space: pre-wrap; }
-.exedit { display: block; width: 100%; min-height: 0; padding: 0.6rem 0.75rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9rem; color: var(--text); background: var(--codebg); border: 1px solid var(--primary); border-radius: 12px; box-sizing: border-box; resize: vertical; }
-.exedit[hidden], #exreset[hidden] { display: none; }
-
-/* ===== Practice screen ===== */
-.home-practice { width: 100%; margin: 0.5rem 0 0; }
-.practice-pick { margin: 0 0 0.75rem; }
-.practice-select { width: 100%; min-height: 3rem; padding: 0.4rem 0.8rem; font: inherit; color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 12px; }
-.practice-stats { margin: 0 0 0.75rem; }
-.practice-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1rem; margin: 0 0 1rem; box-shadow: var(--shadow); }
-.practice-tag { margin: 0 0 0.6rem; color: var(--muted); font-size: 0.85rem; }
-.practice-q { margin: 0 0 0.75rem; font-weight: 600; }
-.practice-opts { display: grid; gap: 0.6rem; margin: 0 0 1rem; }
-.practice-opts button.opt { width: 100%; }
-button.opt.opt-code { direction: ltr; text-align: left; font-family: ui-monospace, "Roboto Mono", Consolas, monospace; white-space: pre-wrap; }
-.practice-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-.practice-actions .btn { flex: 1 1 auto; }
-.practice-actions .btn[hidden] { display: none; }
-.practice-msg { margin: 0.8rem 0 0; }
-.practice-result { margin: 0 0 0.4rem; font-weight: 700; }
-.practice-result.ok { color: var(--ok); }
-.practice-result.bad { color: var(--bad); }
-.practice-top { display: flex; padding: 0.25rem 0 0.5rem; }

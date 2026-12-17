@@ -1,7 +1,7 @@
 // app.js - connects the logic in engine.js to the screen
 let current = Number(localStorage.getItem("step")) || 0;
 applyReplacements(course);
-if (typeof applyFixes === "function") applyFixes(course); if (typeof applyHabits === "function") applyHabits(course);
+if (typeof applyFixes === "function") applyFixes(course);
 const endAt = course.findIndex(function (c) { return c.title === "כל הכבוד!"; });
 if (endAt > -1) course.push(course.splice(endAt, 1)[0]);
 const steps = buildSteps(course);
@@ -21,14 +21,13 @@ function newExam() {
     order[i] = order[j];
     order[j] = t;
   }
-  examState = { picks: order.slice(0, examCourse.pick), answers: [], size: n, submitted: false };
+  examState = { picks: order.slice(0, examCourse.pick), answers: [], size: n };
   saveExam();
 }
 function loadExam() {
   if (!examCourse) return;
   try { examState = JSON.parse(localStorage.getItem("exam")); } catch (e) { examState = null; }
   if (!examState || !examState.picks || examState.picks.length !== examCourse.pick || examState.size !== examCourse.bank.length) newExam();
-  if (typeof examState.submitted !== "boolean") examState.submitted = false;
 }
 loadExam();
 function examQuestion(i) { return examCourse.bank[examState.picks[i]]; }
@@ -44,25 +43,6 @@ function examResultView(s) {
     if (a === q.answer) right++;
     else if (weak.indexOf(q.topic) === -1) weak.push(q.topic);
   });
-  if (!examState.submitted) {
-    const open = [];
-    examState.picks.forEach(function (bankIndex, i) { const v = examState.answers[i]; if (v === undefined || v === null) open.push(i + 1); });
-    const before = ["ענית על " + answered + " מתוך " + total + " שאלות."];
-    if (open.length) before.push("עדיין לא ענית על השאלות: " + open.join(", ") + ".");
-    before.push("אפשר לחזור אחורה ולשנות תשובות כמה פעמים שרוצים. אחרי ההגשה אי אפשר לשנות, ואז תראו את הציון ואת התשובות הנכונות.");
-    return {
-      kind: "explain", ci: s.ci, title: s.title, paras: before,
-      button: {
-        label: "הגשת המבחן",
-        onclick: function () {
-          if (open.length && !window.confirm("עדיין לא ענית על " + open.length + " שאלות. להגיש בכל זאת?")) return;
-          examState.submitted = true;
-          saveExam();
-          render();
-        },
-      },
-    };
-  }
   const paras = ["ענית נכון על " + right + " מתוך " + total + " שאלות."];
   if (right >= 18) paras.push("מצוין! שלטתם בחומר היטב.");
   else if (right >= 14) paras.push("עבודה טובה. כמעט הכול ברור.");
@@ -95,38 +75,13 @@ function $(id) {
 }
 
 // Put text into an element. Pieces between backticks become left-to-right code.
-function glueRich(parts) {
-  // a short code piece never splits, and is not left alone at the start or end of a line:
-  // it is tied to the word before it, and (when it is very short) to the word after it.
-  // Only short neighbours are tied, so the tied piece always fits on a small screen.
-  parts.forEach(function (p, i) {
-    // a long English sentence stands on a line of its own, so the full stop after it is not needed
-    if (p.code && p.v.length > 24 && (p.v.match(/ /g) || []).length >= 3 && parts[i + 1] && !parts[i + 1].code) parts[i + 1].v = parts[i + 1].v.replace(/^[.,]\s*/, "");
-    if (!p.code || p.v.length > 24) return;
-    const prev = parts[i - 1];
-    const next = parts[i + 1];
-    if (prev && !prev.code) {
-      const m = prev.v.match(/(\S+) $/);
-      if (m && m[1].length <= 10 && !/[,.:;]$/.test(m[1])) prev.v = prev.v.replace(/ $/, "\u00A0");
-    }
-    if (p.v.length <= 10 && next && !next.code) {
-      const m = next.v.match(/^ (\S+)/);
-      // no chains: a single word between two code pieces is tied to the one before it only
-      const between = !!m && next.v.trim() === m[1] && !!parts[i + 2] && !!parts[i + 2].code;
-      if (m && m[1].length <= 8 && !between) next.v = next.v.replace(/^ /, "\u00A0");
-    }
-  });
-  return parts;
-}
 function fillRich(el, text) {
   el.innerHTML = "";
-  glueRich(parseRich(text).map(function (p) { return { code: p.code, v: p.v }; })).forEach(function (part) {
+  parseRich(text).forEach(function (part) {
     if (part.code) {
       const c = document.createElement("code");
       c.dir = "ltr";
       c.lang = "en";
-      if (part.v.length <= 24) c.className = "nw";
-      else if (part.v.length > 24 && (part.v.match(/ /g) || []).length >= 3) c.className = "blk";
       c.textContent = part.v;
       el.appendChild(c);
     } else {
@@ -172,32 +127,12 @@ function updateFeedback() {
   $("feedback").hidden = !any;
 }
 
-let quizPick = null;
-function pickQuiz(j) {
-  quizPick = j;
-  const opts = $("options").children;
-  for (let i = 0; i < opts.length; i++) opts[i].className = i === j ? "opt picked" : "opt";
-  $("submitq").disabled = false;
-}
-$("submitq").onclick = function () {
-  if (quizPick === null) return;
-  $("quizactions").hidden = true;
-  answerQuiz(quizPick);
-};
-
 function answerQuiz(choice) {
   const s = steps[current];
   const q = s.kind === "exam" ? examQuestion(s.exIndex) : s.quiz;
-  if (s.kind === "exam" && !examState.submitted) {
-    // before submitting an answer is only chosen: it can be changed, and nothing says if it is right
+  if (s.kind === "exam") {
     examState.answers[s.exIndex] = choice;
     saveExam();
-    const opts = $("options").children;
-    for (let i = 0; i < opts.length; i++) opts[i].className = i === choice ? "opt picked" : "opt";
-    $("result").textContent = "";
-    $("result").className = "";
-    updateFeedback();
-    return;
   }
   const ok = choice === q.answer;
   if (s.kind === "quiz" && courseProgress.quiz[s.key] === undefined) {
@@ -212,17 +147,6 @@ function answerQuiz(choice) {
   }
   fillRich($("result"), (ok ? "נכון! " : "לא נכון. ") + q.why);
   $("result").className = ok ? "ok" : "bad";
-  updateFeedback();
-}
-
-function reviewUnanswered(q) {
-  const buttons = $("options").children;
-  for (let i = 0; i < buttons.length; i++) {
-    buttons[i].disabled = true;
-    if (i === q.answer) buttons[i].className = "opt right";
-  }
-  fillRich($("result"), "לא ענית על השאלה הזו. " + q.why);
-  $("result").className = "bad";
   updateFeedback();
 }
 
@@ -262,7 +186,7 @@ function render() {
         const line = document.createElement("div");
         line.className = "trow";
         const code = document.createElement("code");
-        code.className = row[0].indexOf("\n") === -1 ? "tcode nowrap" : "tcode";
+        code.className = "tcode";
         code.dir = "ltr";
         code.lang = "en";
         code.textContent = row[0];
@@ -318,26 +242,13 @@ function render() {
 
   const sample = isExplain ? (s.example || "") : (isQuiz ? (qz.code || "") : "");
   $("example").textContent = sample;
-  $("example").className = sample.indexOf("\n") === -1 ? "nowrap" : "";
-  const editable = isExplain && !!s.example;
-  $("example").hidden = !sample || editable;
-  $("exedit").hidden = !editable;
-  $("exedit").value = editable ? s.example : "";
-  if (editable) {
-    const nl = s.example.replace(/\n+$/, "").split("\n").length;
-    $("exedit").rows = Math.min(Math.max(nl, 2), 14);
-    $("exedit").setAttribute("wrap", nl === 1 ? "off" : "soft");
-  }
-  $("exreset").hidden = !editable;
+  $("example").hidden = !sample;
   $("demo").hidden = !(isExplain && s.example);
-  if (s.lang && typeof preloadLang === "function") preloadLang(s.lang);
   $("demo").textContent = isExplain && s.html ? "הצג תוצאה" : "הרץ דוגמה";
   const isHtmlTask = isTask && !!s.task.html;
-  const isCoach = isTask && !!s.task.coach;
-  $("run").textContent = isHtmlTask || isCoach ? "בדוק" : "הרץ";
-  $("output").dir = isHtmlTask || isCoach ? "rtl" : "ltr";
-  $("code").dir = isCoach ? "rtl" : "ltr";
-  $("code").lang = isHtmlTask ? "en" : isCoach ? "he" : "";
+  $("run").textContent = isHtmlTask ? "בדוק" : "הרץ";
+  $("output").dir = isHtmlTask ? "rtl" : "ltr";
+  $("code").lang = isHtmlTask ? "en" : "";
   showPreview(isHtmlTask ? s.task.start : null);
 
   $("desc").hidden = isExplain;
@@ -345,7 +256,7 @@ function render() {
   if (isQuiz) fillRich($("desc"), qz.q);
   $("code").hidden = !isTask;
   $("run").hidden = !isTask;
-  $("hintbtn").hidden = !isTask || isCoach;
+  $("hintbtn").hidden = !isTask;
   if (isTask) {
     $("code").value = s.task.start;
     const n = s.task.start.split("\n").length;
@@ -359,14 +270,11 @@ function render() {
       b.className = "opt";
       b.type = "button";
       fillRich(b, opt);
-      b.onclick = function () { if (s.kind === "quiz") pickQuiz(j); else answerQuiz(j); };
+      b.onclick = function () { answerQuiz(j); };
       $("options").appendChild(b);
     });
   }
   $("options").hidden = !isQuiz;
-  quizPick = null;
-  $("submitq").disabled = true;
-  $("quizactions").hidden = s.kind !== "quiz";
 
   $("hint").hidden = true;
   $("hint").textContent = "";
@@ -378,11 +286,7 @@ function render() {
   $("result").className = "";
   updateFeedback();
 
-  if (isExam) {
-    const given = examState.answers[s.exIndex];
-    if (given !== undefined && given !== null) answerQuiz(given);
-    else if (examState.submitted) reviewUnanswered(qz);
-  }
+  if (isExam && examState.answers[s.exIndex] !== undefined && examState.answers[s.exIndex] !== null) answerQuiz(examState.answers[s.exIndex]);
   // (previous / next state is set in updateUnitView)
   localStorage.setItem("step", current);
 
@@ -399,68 +303,10 @@ function showPreview(code) {
   $("previewlabel").hidden = code === null;
   if (code !== null) $("preview").srcdoc = previewDoc(code);
 }
-// held-down backspace: at most one character per 120 ms, never whole words
-(function () {
-  let last = 0;
-  function slow(el) {
-    if (!el || !el.addEventListener) return;
-    el.addEventListener("beforeinput", function (e) {
-      if (e.isComposing) return;
-      if (e.inputType !== "deleteContentBackward" && e.inputType !== "deleteWordBackward") return;
-      const now = Date.now();
-      if (now - last < 70) { e.preventDefault(); return; }
-      last = now;
-      if (e.inputType === "deleteWordBackward" && el.selectionStart === el.selectionEnd && el.selectionStart > 0) {
-        e.preventDefault();
-        el.setRangeText("", el.selectionStart - 1, el.selectionStart, "end");
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-    });
-  }
-  slow($("code"));
-  slow($("exedit"));
-})();
 $("code").oninput = function () { const s = steps[current]; if (s.kind === "task" && s.task.html) showPreview($("code").value); };
-function exampleCode() { return $("exedit").hidden ? steps[current].example : $("exedit").value; }
-$("exreset").onclick = function () {
-  $("exedit").value = steps[current].example;
-  $("output").textContent = "";
-  $("result").textContent = "";
-  $("result").className = "";
-  if (steps[current].html) showPreview(null);
-  updateFeedback();
-};
-async function runLangDemo() {
-  const s = steps[current];
-  const at = current;
-  fillRich($("result"), LOADING_TEXT);
-  $("result").className = "";
-  updateFeedback();
-  const r = await demoLang(s.lang, exampleCode(), s.setup);
-  if (at !== current) return;
-  $("output").textContent = r.text;
-  if (r.message) { fillRich($("result"), r.message); $("result").className = "bad"; }
-  else { $("result").textContent = ""; $("result").className = ""; }
-  updateFeedback();
-}
-async function runLangTask() {
-  const s = steps[current];
-  const at = current;
-  fillRich($("result"), LOADING_TEXT);
-  $("result").className = "";
-  updateFeedback();
-  const r = await checkLang(s.task, $("code").value, s.lang, s.setup);
-  if (r.ok) markProgress("tasks", s.key);
-  if (at !== current) return;
-  $("output").textContent = r.output;
-  fillRich($("result"), r.message);
-  $("result").className = r.ok ? "ok" : "bad";
-  updateFeedback();
-}
 $("demo").onclick = function () {
-  if (steps[current].lang) { runLangDemo(); return; }
-  if (steps[current].html) { showPreview(exampleCode()); return; }
-  const r = execute(exampleCode());
+  if (steps[current].html) { showPreview(steps[current].example); return; }
+  const r = execute(steps[current].example);
   $("output").textContent = r.text;
   if (r.error) {
     fillRich($("result"), friendlyError(r.error));
@@ -472,7 +318,6 @@ $("demo").onclick = function () {
   updateFeedback();
 };
 $("run").onclick = function () {
-  if (steps[current].lang) { runLangTask(); return; }
   if (steps[current].task.html) showPreview($("code").value);
   const r = checkTask(steps[current].task, $("code").value);
   $("output").textContent = r.output;
@@ -618,9 +463,9 @@ const nav = (function () {
   return {
     // call after every screen is drawn. A screen is the home list, or one unit (moving between its pages adds nothing)
     after: function () {
-      if (homeOpen && (homeView === "notes" || homeView === "practice")) {
+      if (homeOpen && homeView === "notes") {
         if (!stack.length) stack.push({ id: "home" });
-        if (stack[stack.length - 1].id !== homeView) stack.push({ id: homeView });
+        if (stack[stack.length - 1].id !== "notes") stack.push({ id: "notes" });
         return;
       }
       if (homeOpen) { stack = [{ id: "home" }]; return; }
@@ -635,7 +480,7 @@ const nav = (function () {
       if (stack.length <= 1) return false;
       stack.pop();
       const t = stack[stack.length - 1];
-      if (t.id === "home") showHome(); else if (t.id === "notes") showNotes(); else if (t.id === "practice") showPractice(); else { current = t.current; render(); }
+      if (t.id === "home") showHome(); else if (t.id === "notes") showNotes(); else { current = t.current; render(); }
       return true;
     },
     size: function () { return stack.length; },
@@ -837,12 +682,6 @@ function showHome() {
   notesBtn.type = "button";
   notesBtn.onclick = function () { showNotes(); };
   home.appendChild(notesBtn);
-  if (typeof showPractice === "function") {
-    const practiceBtn = makeEl("button", "btn btn-primary home-practice", "תרגול: שאלות בלי סוף");
-    practiceBtn.type = "button";
-    practiceBtn.onclick = function () { showPractice(); };
-    home.appendChild(practiceBtn);
-  }
   let nextCi = -1;
   course.forEach(function (c, ci) { if (nextCi === -1 && unitStatus(unitStats(ci)) !== "done") nextCi = ci; });
   let lastGroup = null;
@@ -872,7 +711,7 @@ function showHome() {
       }
     }
     card.appendChild(meta);
-    if (ci === nextCi) card.appendChild(makeEl("span", "unit-next", "המשך"));
+    if (ci === nextCi) card.appendChild(makeEl("span", "unit-next", "ההמשך המומלץ"));
     card.onclick = function () { current = unitTarget(ci); render(); };
     home.appendChild(card);
   });
